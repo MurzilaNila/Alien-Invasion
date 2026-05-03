@@ -106,3 +106,4 @@ class Ship():
 		fill_rect = pygame.Rect(bar_x, bar_y, fill_width, bar_height)
 		pygame.draw.rect(self.screen, color, fill_rect)
 
+print('hello')
