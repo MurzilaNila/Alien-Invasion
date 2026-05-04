@@ -24,8 +24,8 @@ class Ship():
 		self.moving_down = False
 
 		# Настроики скорости
-		self.base_speed = 6.0
-		self.nitro_speed = 12.0
+		self.base_speed = 6.5
+		self.nitro_speed = 12.5
 		self.current_speed = self.base_speed
 		self.x = float(self.rect.x)
 		self.y = float(self.rect.y)
@@ -105,5 +105,3 @@ class Ship():
 		# Рисуем заполнение (цветной прямоугольник)
 		fill_rect = pygame.Rect(bar_x, bar_y, fill_width, bar_height)
 		pygame.draw.rect(self.screen, color, fill_rect)
-
-print('hello')
