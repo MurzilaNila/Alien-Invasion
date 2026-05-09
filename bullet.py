@@ -22,7 +22,6 @@ class Bullet(Sprite):
 	def update(self):
 		"""Перемещает снаряд вверх по экрану."""
 		self.y -= self.settings.bullet_speed
-
 		# Обновление позиции прямоугольника.
 		self.rect.y = self.y 
 
