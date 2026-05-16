@@ -1,5 +1,4 @@
 import pygame
-from settings import Setting as Sett
 
 class Ship():
 	"""Класс для управления кораблем."""
@@ -15,7 +14,7 @@ class Ship():
 		# Каждый новый корабль появляется у нижнего края экрана.
 		self.rect.midbottom = self.screen_rect.midbottom
 
-		self.settings = Sett()
+		self.ai_game = ai_game
 
 		# Флаги движения
 		self.moving_right = False
@@ -40,7 +39,12 @@ class Ship():
 		self.max_health = 100.0
 		self.health = 100.0
 		self.damage = 25
-		self.regen = 25
+
+		# Создаем временную поверхность цветом с прозрачности
+		# Флаг pygame.SRCALPHA включает поддержку прозрачности
+		self.aim_surface = pygame.Surface((2, 1200), pygame.SRCALPHA)
+		self.aim_surface.fill((255, 0, 0, 128))
+
 
 	def update(self):
 		# Получаем состояние всех клавиш
@@ -72,11 +76,11 @@ class Ship():
 		self.rect.x = self.x
 		self.rect.y = self.y
 
-	def blitme(self):
+	def blitme_on_surface(self, surface):
 		"""Рисует корабль в текущей позциции"""
-		self.screen.blit(self.image, self.rect)
+		surface.blit(self.image, self.rect)
 
-	def stamina_bar(self):
+	def stamina_bar_on_surface(self, surface):
 		"""Отрисовка стамина-бара"""
 		bar_width = 5
 		bar_height = 100
@@ -90,22 +94,22 @@ class Ship():
 		# Позиция бара (чуть ниже корабля)
 		# x - центр корабля минус половина ширины бара
 		# y - нижний край корабля плюс отступ
-		bar_x = self.settings.screen_width - bar_width - 10
-		bar_y = self.settings.screen_height - bar_height - 10
+		bar_x = self.ai_game.settings.screen_width - bar_width - 10
+		bar_y = self.ai_game.settings.screen_height - bar_height - 10
 
 		# Рисуем обводку для бара спринта
 		fill_frame = pygame.Rect(bar_x - 1, bar_y - 1, bar_width + 2, bar_height + 2)
-		pygame.draw.rect(self.screen, (255, 0, 0), fill_frame, width=1) # width рисует толко контур
+		pygame.draw.rect(surface, (255, 0, 0), fill_frame, width=1) # width рисует толко контур
 
 		# Рисуем подложку (серый пустой прямоугольник)
 		back_rect = pygame.Rect(bar_x, bar_y, bar_width, bar_height)
-		pygame.draw.rect(self.screen, (50, 50, 50), back_rect)
+		pygame.draw.rect(surface, (50, 50, 50), back_rect)
 
 		# Рисуем заполнение (цветной прямоугольник)
 		fill_rect = pygame.Rect(bar_x, bar_y + (bar_height - fill_height), bar_width, fill_height)
-		pygame.draw.rect(self.screen, color, fill_rect)
+		pygame.draw.rect(surface, color, fill_rect)
 
-	def health_bar(self):
+	def health_bar_on_surface(self, surface):
 		"""Отрисовка жизни-бара"""
 		bar_health_width = 50
 		bar_health_height = 6
@@ -123,37 +127,37 @@ class Ship():
 		# Ограничение бара что бы не выходил за экран
 		if bar_x < 0:
 			bar_x = 1
-		if bar_x + bar_health_width > self.settings.screen_width:
-			bar_x = self.settings.screen_width - bar_health_width - 1
-		if bar_y + bar_health_height > self.settings.screen_height:
-			bar_y = self.settings.screen_height - bar_health_height - 1
+		if bar_x + bar_health_width > self.ai_game.settings.screen_width:
+			bar_x = self.ai_game.settings.screen_width - bar_health_width - 1
+		if bar_y + bar_health_height > self.ai_game.settings.screen_height:
+			bar_y = self.ai_game.settings.screen_height - bar_health_height - 1
 
 		# Рисуем обводку для бара спринта
 		fill_health_frame = pygame.Rect(bar_x - 2, bar_y - 2, bar_health_width + 4, bar_health_height + 4)
-		pygame.draw.rect(self.screen, (255, 192, 203), fill_health_frame, width=4) # width рисует толко контур
+		pygame.draw.rect(surface, (255, 192, 203), fill_health_frame, width=4) # width рисует толко контур
 
 		# Рисуем подложку (серый пустой прямоугольник)
 		back_rect = pygame.Rect(bar_x, bar_y, bar_health_width, bar_health_height)
-		pygame.draw.rect(self.screen, (50, 50, 50), back_rect)
+		pygame.draw.rect(surface, (50, 50, 50), back_rect)
 
 		fill_health_rect = pygame.Rect(bar_x, bar_y, fill_health, bar_health_height)
-		pygame.draw.rect(self.screen, color_health, fill_health_rect)
+		pygame.draw.rect(surface, color_health, fill_health_rect)
 
-	def aim(self):
+	def aim_on_surface(self, surface):
 		"""Прицел для удобства"""
 		aim_height = 1200
-		aim_width = 1
+		aim_width = 2
 
 		aim_x = self.rect.centerx
-		aim_y = self.rect.top - aim_height - 5
+		aim_y = self.rect.top - aim_height
 
-		color_aim = (255, 0, 0, 128)
+		surface.blit(self.aim_surface, (aim_x, aim_y))
 
-		# Создаем временную поверхность цветом с прозрачности
-		# Флаг pygame.SRCALPHA включает поддержку прозрачности
-		aim_surface = pygame.Surface((aim_width, aim_height), pygame.SRCALPHA)
-
-		aim_surface.fill(color_aim)
-
-		self.screen.blit(aim_surface, (aim_x, aim_y))
+	def reset_ship(self):
+		"""Возвращает корабль в начальное состояние"""
+		self.rect.midbottom = self.screen_rect.midbottom
+		self.x = float(self.rect.x)
+		self.y = float(self.rect.y)
+		self.health = self.max_health
+		self.stamina = self.max_stamina
 
