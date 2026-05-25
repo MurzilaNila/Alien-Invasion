@@ -1,6 +1,7 @@
 import pygame
 import sys
 
+
 class EventHandler():
 
 	def __init__(self, ai_game):
@@ -12,10 +13,19 @@ class EventHandler():
 			# Если пользователь нажал крест то выход из программы
 			if event.type == pygame.QUIT:
 				sys.exit()
-			# Выход через esc
+			# Пауза
 			elif event.type == pygame.KEYDOWN and event.key == pygame.K_ESCAPE:
-				sys.exit()
+				if self.ai_game.start_game and not self.ai_game.lose_game and not self.ai_game.win_game:
+					self.ai_game.paused = not self.ai_game.paused
 
+				if self.ai_game.paused:
+				# На паузе - приглушаем/останавливаем
+					pygame.mixer.pause()  # Ставит ВСЕ звуки на паузу
+				else:
+					# Выход из паузы - возобновляем
+					pygame.mixer.unpause()
+
+			# Ввод имени
 			if self.ai_game.show_name_input:
 				if event.type == pygame.KEYDOWN:
 					if event.key == pygame.K_RETURN: # Enter - завершить ввод
@@ -66,10 +76,23 @@ class EventHandler():
 		"""Вспомогательный метод для обработки кликов"""
 		if event.button != 1:
 			return
-
+		# Пауза
+		if self.ai_game.paused:
+			if self.ai_game.button_resume.rect.collidepoint(event.pos):
+				self.ai_game.paused = False
+			elif self.ai_game.button_menu_pause.rect.collidepoint(event.pos):
+				self.ai_game.paused = False
+				self.ai_game.start_game = False
+				self.ai_game.lose_game = False
+				self.ai_game.win_game = False
+				self.ai_game.boss_time = False
+				self.ai_game.game_end.reset_game()
+				self.ai_game.game_sounds.play_background_music("title_music", -1)
+			return
 		# Если в главном меню
 		if not self.ai_game.start_game and not self.ai_game.lose_game and not self.ai_game.win_game and not self.ai_game.settings_game and not self.ai_game.show_records:
 			if self.ai_game.button_start.rect.collidepoint(event.pos):
+				self.ai_game.game_sounds.play_background_music("wave_music", -1)
 				self.ai_game.start_game = True
 			# Настройки
 			elif self.ai_game.button_settings.rect.collidepoint(event.pos):
@@ -104,8 +127,20 @@ class EventHandler():
 			if self.ai_game.button_menu_end_game.rect.collidepoint(event.pos):
 				self.ai_game.lose_game = False
 				self.ai_game.win_game = False
+				self.ai_game.game_end.reset_game()
+				if self.ai_game.game_end.song % 2 == 0:
+					self.ai_game.game_sounds.stop_sound("game_lose1")
+				else:
+					self.ai_game.game_sounds.stop_sound("game_lose2")
+				self.ai_game.game_sounds.play_background_music("title_music", -1)
 
 			elif self.ai_game.button_retry.rect.collidepoint(event.pos):
 				self.ai_game.lose_game = False
 				self.ai_game.win_game = False
 				self.ai_game.start_game = True
+				self.ai_game.game_end.reset_game()
+				if self.ai_game.game_end.song % 2 == 0:
+					self.ai_game.game_sounds.stop_sound("game_lose1")
+				else:
+					self.ai_game.game_sounds.stop_sound("game_lose2")
+				self.ai_game.game_sounds.play_background_music("wave_music", -1)

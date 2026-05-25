@@ -1,20 +1,21 @@
 import pygame
 
+
 class Ship():
 	"""Класс для управления кораблем."""
 
 	def __init__(self, ai_game):
+		self.ai_game = ai_game
+
 		"""Инициализирует корабль и задает его начальную позицию."""
-		self.screen = ai_game.screen
-		self.screen_rect = ai_game.screen.get_rect() # get_rect() строит вокруг объекта прямоугльник для удобной постановки на нужные позиции
+		self.screen = self.ai_game.screen
+		self.screen_rect = self.ai_game.screen.get_rect() # get_rect() строит вокруг объекта прямоугльник для удобной постановки на нужные позиции
 
 		# Загружает изображение корабля и получает прямоугольник.
-		self.image = pygame.image.load('images/shipPlayer.png')
+		self.image = pygame.image.load(self.ai_game.game_logic.resource_path('images/shipPlayer.png')).convert_alpha()
 		self.rect = self.image.get_rect()
 		# Каждый новый корабль появляется у нижнего края экрана.
 		self.rect.midbottom = self.screen_rect.midbottom
-
-		self.ai_game = ai_game
 
 		# Флаги движения
 		self.moving_right = False
@@ -39,6 +40,10 @@ class Ship():
 		self.max_health = 100.0
 		self.health = 100.0
 		self.damage = 25
+
+		# Бафф состояния (двойной выстрел и ускорения)
+		self.buff_active = False
+		self.buff_end_time = 0
 
 		# Создаем временную поверхность цветом с прозрачности
 		# Флаг pygame.SRCALPHA включает поддержку прозрачности
@@ -76,6 +81,13 @@ class Ship():
 		self.rect.x = self.x
 		self.rect.y = self.y
 
+		# Проверка времени баффа
+		if self.buff_active:
+			self.stamina = 100.0
+			if pygame.time.get_ticks() > self.buff_end_time:
+				self.ai_game.game_sounds.play_sound("buff_down")
+				self.buff_active = False
+
 	def blitme_on_surface(self, surface):
 		"""Рисует корабль в текущей позциции"""
 		surface.blit(self.image, self.rect)
@@ -89,7 +101,11 @@ class Ship():
 		fill_height = (self.stamina / self.max_stamina) * bar_height
 
 		# Определяем цвет нитро
-		color = (255, 211, 67)
+		if self.buff_active:
+			fill_height = bar_height
+			color = (0, 255, 255) # неоново-голубой
+		else:
+			color = (255, 211, 67)
 
 		# Позиция бара (чуть ниже корабля)
 		# x - центр корабля минус половина ширины бара
@@ -160,4 +176,6 @@ class Ship():
 		self.y = float(self.rect.y)
 		self.health = self.max_health
 		self.stamina = self.max_stamina
+		self.buff_active = False
+		self.buff_end_time = pygame.time.get_ticks()
 

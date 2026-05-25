@@ -3,7 +3,7 @@ import os
 import time
 import json
 import random
-
+from pygame.sprite import Sprite
 
 
 class Experience():
@@ -40,7 +40,6 @@ class Experience():
 
 	def draw_experience_on_surface(self, surface):
 		surface.blit(self.image, self.rect)
-
 
 
 class Button():
@@ -86,7 +85,6 @@ class Button():
 		surface.blit(self.msg_image, self.msg_image_rect)
 
 
-
 class Explosion(pygame.sprite.Sprite):
 
 	# Список, где будет храниться загруженные кадры
@@ -95,12 +93,11 @@ class Explosion(pygame.sprite.Sprite):
 	# Ключом будет кортеж размера (ширина, высота), а значение список картинок
 	_cached_sizes = {}
 
-	def __init__(self, center, size=(100, 100)):
+	def __init__(self, ai_game, center, size=(100, 100)):
 		super().__init__()
-
 		# Если кадры еще не загружены, загружаем их один раз
 		if not Explosion._frames:
-			self._load_frames()
+			self._load_frames(ai_game)
 
 		# Проверяем есть ли в кеше взрыв такого размера
 		if size not in Explosion._cached_sizes:
@@ -117,7 +114,7 @@ class Explosion(pygame.sprite.Sprite):
 		self.frame_rate = 50 # скорость анимации
 
 	@classmethod
-	def _load_frames(cls):
+	def _load_frames(cls, ai_game):
 		"""Внутренний метод для загрузки и подготовки картинок"""
 		if cls._frames:
 			return
@@ -126,7 +123,7 @@ class Explosion(pygame.sprite.Sprite):
 			filename = f"sprite_{i}.png"
 			path = os.path.join('images', 'explosion', filename)
 			# Конвертируем с альфа-канала для оптимизации отрисовка
-			img = pygame.image.load(path).convert_alpha()
+			img = pygame.image.load(ai_game.game_logic.resource_path(path)).convert_alpha()
 			Explosion._frames.append(img)
 
 
@@ -143,8 +140,7 @@ class Explosion(pygame.sprite.Sprite):
 				self.image = self.images[self.frame_index]
 
 
-
-class EndGameTitle():
+class Title():
 
 	def __init__(self, ai_game, msg, color, size_text, y, x=None):
 		self.msg = msg
@@ -196,22 +192,57 @@ class ScoreBoard():
 		self.ai_game = ai_game
 		self.screen = ai_game.screen
 		self.font = pygame.font.SysFont(None, 35)
+		self.personal_font = pygame.font.SysFont(None, 40)
 
 	def draw_top_15_on_surface(self, surface):
-		filename = 'high_scores.json'
+		filename = self.ai_game.game_end.get_scores_path()
 		try:
 			with open(filename, 'r', encoding='utf-8') as f:
-				scores = json.load(f)
-		except: return
+				encoded = f.read()
+				scores = self.ai_game.game_logic.decode_scores(encoded)
+				if not isinstance(scores, list):
+					scores = []
+		except:
+			scores = []
+
+		# Если данные пустые или не в том формате
+		if not isinstance(scores, list):
+			return
+
+		# Поиск личного рекорда текущего игрока на текущей сложности
+		current_name = self.ai_game.settings.player_name.strip()
+		diff_names = {1: "Easy", 2: "Normal", 3: "Hard"}
+		current_diff = diff_names.get(self.ai_game.difficulty_game, "Easy")
+
+		personal_best = 0
+		player_found = False
+
+		# Цикл проверяет все записи без остановки
+		for entry in scores:
+			if entry['name'] == current_name and entry['diff'] == current_diff:
+				personal_best = max(personal_best, entry['score'])
+				player_found = True
+
+		# Если игрок найден или не найден
+		if player_found:
+			score_text = str(personal_best)
+		else:
+			score_text = "0"
+
+		# Рисуем надпись с личным рекордом
+		pb_text = f"Your Best \n{current_name}: {score_text} ({current_diff})"
+		pb_img = self.font.render(pb_text, True, (255, 215, 0))
+		surface.blit(pb_img, (500, 10))
 
 		# Сортировка словаря по значению score
-		sorted_scores = sorted(scores.items(), key=lambda item: item[1]['score'], reverse=True)[:15]
+		sorted_scores = sorted(scores, key=lambda item: item['score'], reverse=True)[:15]
 
-		y_offset = 50
-		for i, (name, data) in enumerate(sorted_scores):
-			text = f"{i+1}. {name}: {data['score']} ({data['diff']})"
+		# Начальный отступ для общего списка
+		y_offset = 80
+		for i, entry in enumerate(sorted_scores):
+			text = f"{i+1}. {entry['name']}: {entry['score']} ({entry['diff']})"
 			img = self.font.render(text, True, (255, 255, 255))
-			surface.blit(img, (480, y_offset))
+			surface.blit(img, (500, y_offset))
 			y_offset += 40
 
 
@@ -244,12 +275,3 @@ class ScreenShake():
 
 		self.shake_amount = 0
 		return 0, 0
-
-
-
-
-
-
-
-
-		

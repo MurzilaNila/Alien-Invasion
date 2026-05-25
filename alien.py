@@ -2,6 +2,7 @@ import pygame
 from pygame.sprite import Sprite
 import math
 
+
 class Alien(Sprite):
 	"""Класс, представляющий одного прищельца."""
 
@@ -13,7 +14,7 @@ class Alien(Sprite):
 		self.ai_game = ai_game
 
 		# Загрузка изображения прищельца и назначение атрибута rect
-		self.image = pygame.image.load("images/alienShipBlue.png")
+		self.image = pygame.image.load(self.ai_game.game_logic.resource_path("images/alienShipBlue.png")).convert_alpha()
 		self.rect = self.image.get_rect()
 
 		self.y = float(self.rect.y)
